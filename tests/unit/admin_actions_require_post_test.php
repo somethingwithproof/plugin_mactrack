@@ -127,8 +127,8 @@ test('a POST rescan and site scan look up their target', function ($action, $tab
 test('a POST scan runs the subprocess and reports the outcome in the results dialog', function ($action, $lookup, $binary, $needle, $has_error) {
 	$_SERVER['REQUEST_METHOD'] = 'POST';
 
-	// A controlled no-op binary: /bin/true exits 0 (success path) and
-	// /bin/false exits nonzero (subprocess-error path), both without launching
+	// A controlled no-op binary: /usr/bin/true exits 0 (success path) and
+	// /usr/bin/false exits nonzero (subprocess-error path), both without launching
 	// the real scanner.
 	$GLOBALS['__test_config_options']['path_php_binary'] = $binary;
 
@@ -143,10 +143,10 @@ test('a POST scan runs the subprocess and reports the outcome in the results dia
 	expect($data['content'])->toContain($needle);
 	expect(array_key_exists('error', $data))->toBe($has_error);
 })->with([
-	'rescan success'    => ['mactrack_rescan', ['device_id' => 5, 'hostname' => 'sw1.example.com', 'disabled' => ''], '/bin/true', 'rescan completed', false],
-	'rescan failure'    => ['mactrack_rescan', ['device_id' => 5, 'hostname' => 'sw1.example.com', 'disabled' => ''], '/bin/false', 'Subprocess error', true],
-	'site scan success' => ['mactrack_site_scan', ['site_id' => 3, 'site_name' => 'HQ'], '/bin/true', 'scan completed', false],
-	'site scan failure' => ['mactrack_site_scan', ['site_id' => 3, 'site_name' => 'HQ'], '/bin/false', 'Subprocess error', true],
+	'rescan success'    => ['mactrack_rescan', ['device_id' => 5, 'hostname' => 'sw1.example.com', 'disabled' => ''], '/usr/bin/true', 'rescan completed', false],
+	'rescan failure'    => ['mactrack_rescan', ['device_id' => 5, 'hostname' => 'sw1.example.com', 'disabled' => ''], '/usr/bin/false', 'Subprocess error', true],
+	'site scan success' => ['mactrack_site_scan', ['site_id' => 3, 'site_name' => 'HQ'], '/usr/bin/true', 'scan completed', false],
+	'site scan failure' => ['mactrack_site_scan', ['site_id' => 3, 'site_name' => 'HQ'], '/usr/bin/false', 'Subprocess error', true],
 ]);
 
 test('the admin actions are sent as POST with the CSRF token and report failures', function () {

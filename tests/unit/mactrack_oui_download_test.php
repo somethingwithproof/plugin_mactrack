@@ -23,12 +23,12 @@
  * access is required, and they confirm retries, fallback ordering, warning
  * capture, and that import_oui_database() routes through the helper.
  */
-function wm_test_mactrack_oui_download_test_writeTempFile($contents) {
+function wm_test_mactrack_oui_download_test_writeTempFile(array &$tempFiles, $contents) {
 		$path = tempnam(sys_get_temp_dir(), 'mt_oui_');
 
 		file_put_contents($path, $contents);
 
-		test()->tempFiles[] = $path;
+		$tempFiles[] = $path;
 
 		return $path;
 	}
@@ -49,8 +49,9 @@ function wm_test_mactrack_oui_download_test_loggedMessages() {
 		return $messages;
 	}
 
-function wm_test_mactrack_oui_download_test_ouiFixture() {
+function wm_test_mactrack_oui_download_test_ouiFixture(array &$tempFiles) {
 		return wm_test_mactrack_oui_download_test_writeTempFile(
+			$tempFiles,
 			"AA-BB-CC   (hex)\t\tExample Vendor Inc.\n" .
 			"AABBCC     (base 16)\t\tExample Vendor Inc.\n" .
 			"\t\t\t\t123 Example Street\n" .
@@ -58,7 +59,7 @@ function wm_test_mactrack_oui_download_test_ouiFixture() {
 		);
 	}
 
-function wm_test_mactrack_oui_download_test_ouiFixtureOf($count) {
+function wm_test_mactrack_oui_download_test_ouiFixtureOf(array &$tempFiles, $count) {
 		$contents = '';
 
 		for ($n = 0; $n < $count; $n++) {
@@ -69,7 +70,7 @@ function wm_test_mactrack_oui_download_test_ouiFixtureOf($count) {
 				"\n";
 		}
 
-		return wm_test_mactrack_oui_download_test_writeTempFile($contents);
+		return wm_test_mactrack_oui_download_test_writeTempFile($tempFiles, $contents);
 	}
 
 function wm_test_mactrack_oui_download_test_replaceBatches() {
@@ -109,11 +110,12 @@ afterEach(function () {
 });
 
 beforeEach(function () {
+	$this->tempFiles = [];
 	mactrack_test_reset();
 });
 
 it('returns file contents on first successful url', function () {
-		$path = wm_test_mactrack_oui_download_test_writeTempFile("line one\nline two\n");
+		$path = wm_test_mactrack_oui_download_test_writeTempFile($this->tempFiles, "line one\nline two\n");
 
 		$result = mactrack_download_oui_database([$path]);
 
@@ -123,7 +125,7 @@ it('returns file contents on first successful url', function () {
 
 it('falls back to alternate url when primary fails', function () {
 		$bad  = wm_test_mactrack_oui_download_test_unreachablePath();
-		$good = wm_test_mactrack_oui_download_test_writeTempFile("aa-bb-cc\n");
+		$good = wm_test_mactrack_oui_download_test_writeTempFile($this->tempFiles, "aa-bb-cc\n");
 
 		$result = mactrack_download_oui_database([$bad, $good], 1, 0);
 
@@ -150,7 +152,7 @@ it('returns false when every url and attempt is exhausted', function () {
 	});
 
 it('filters out empty urls', function () {
-		$good = wm_test_mactrack_oui_download_test_writeTempFile("vendor\n");
+		$good = wm_test_mactrack_oui_download_test_writeTempFile($this->tempFiles, "vendor\n");
 
 		$result = mactrack_download_oui_database(['', $good], 1, 0);
 
@@ -202,6 +204,7 @@ it('waits between attempts when delay is configured', function () {
 
 it('import oui database routes through downloader', function () {
 		$fixture = wm_test_mactrack_oui_download_test_writeTempFile(
+			$this->tempFiles,
 			"AA-BB-CC   (hex)\t\tExample Vendor Inc.\n" .
 			"AABBCC     (base 16)\t\tExample Vendor Inc.\n" .
 			"\t\t\t\t123 Example Street\n" .
@@ -230,7 +233,7 @@ it('import oui database routes through downloader', function () {
 
 it('reports which url returned the data', function () {
 		$bad  = wm_test_mactrack_oui_download_test_unreachablePath();
-		$good = wm_test_mactrack_oui_download_test_writeTempFile("aa-bb-cc\n");
+		$good = wm_test_mactrack_oui_download_test_writeTempFile($this->tempFiles, "aa-bb-cc\n");
 
 		$source = 'stale';
 		mactrack_download_oui_database([$bad, $good], 1, 0, $source);
@@ -243,14 +246,14 @@ it('reports which url returned the data', function () {
 
 it('full list retires missing vendors', function () {
 		ob_start();
-		import_oui_database('ui', wm_test_mactrack_oui_download_test_ouiFixtureOf(1000), wm_test_mactrack_oui_download_test_unreachablePath());
+		import_oui_database('ui', wm_test_mactrack_oui_download_test_ouiFixtureOf($this->tempFiles, 1000), wm_test_mactrack_oui_download_test_unreachablePath());
 		ob_end_clean();
 
 		expect(wm_test_mactrack_oui_download_test_executedSql())->toContain('UPDATE mac_track_oui_database SET present=0');
 	});
 
 it('nearly empty full list keeps existing vendors', function () {
-		$page = wm_test_mactrack_oui_download_test_writeTempFile("<html><body>Access Denied</body></html>\n");
+		$page = wm_test_mactrack_oui_download_test_writeTempFile($this->tempFiles, "<html><body>Access Denied</body></html>\n");
 
 		ob_start();
 		import_oui_database('ui', $page, wm_test_mactrack_oui_download_test_unreachablePath());
@@ -266,7 +269,7 @@ it('nearly empty full list keeps existing vendors', function () {
 	});
 
 it('import writes in batches for every caller', function () {
-		$fixture = wm_test_mactrack_oui_download_test_ouiFixtureOf(2500);
+		$fixture = wm_test_mactrack_oui_download_test_ouiFixtureOf($this->tempFiles, 2500);
 
 		ob_start();
 		import_oui_database('web', $fixture, wm_test_mactrack_oui_download_test_unreachablePath());
@@ -276,7 +279,7 @@ it('import writes in batches for every caller', function () {
 	});
 
 it('failed batch keeps existing vendors', function () {
-		$fixture = wm_test_mactrack_oui_download_test_ouiFixtureOf(2000);
+		$fixture = wm_test_mactrack_oui_download_test_ouiFixtureOf($this->tempFiles, 2000);
 
 		mactrack_test_queue_return('db_execute', true);  // UPDATE ... SET present=0
 		mactrack_test_queue_return('db_execute', false); // first batch
@@ -301,7 +304,7 @@ it('failed batch keeps existing vendors', function () {
 
 it('full import removes absent vendors', function () {
 		ob_start();
-		import_oui_database('ui', wm_test_mactrack_oui_download_test_ouiFixtureOf(1000), wm_test_mactrack_oui_download_test_unreachablePath());
+		import_oui_database('ui', wm_test_mactrack_oui_download_test_ouiFixtureOf($this->tempFiles, 1000), wm_test_mactrack_oui_download_test_unreachablePath());
 		ob_end_clean();
 
 		expect(wm_test_mactrack_oui_download_test_executedSql())->toContain('DELETE FROM mac_track_oui_database WHERE present=0');
@@ -313,7 +316,7 @@ it('import adds the known vendors after the delete', function (string $kind) {
 		}
 
 		ob_start();
-		import_oui_database('ui', wm_test_mactrack_oui_download_test_ouiFixtureOf(1000), $kind === 'partial' ? wm_test_mactrack_oui_download_test_ouiFixtureOf(1000) : wm_test_mactrack_oui_download_test_unreachablePath());
+		import_oui_database('ui', wm_test_mactrack_oui_download_test_ouiFixtureOf($this->tempFiles, 1000), $kind === 'partial' ? wm_test_mactrack_oui_download_test_ouiFixtureOf($this->tempFiles, 1000) : wm_test_mactrack_oui_download_test_unreachablePath());
 		ob_end_clean();
 
 		$calls    = $GLOBALS['__test_db_calls'];
@@ -347,7 +350,7 @@ it('known vendors keep arecord the table already holds', function () {
 	});
 
 it('parses vendor records', function () {
-		$records = mactrack_parse_oui_database(file(wm_test_mactrack_oui_download_test_ouiFixture()));
+		$records = mactrack_parse_oui_database(file(wm_test_mactrack_oui_download_test_ouiFixture($this->tempFiles)));
 
 		expect($records)->toBe([[
 			'vendor_mac'     => 'AABBCC',
@@ -358,7 +361,7 @@ it('parses vendor records', function () {
 
 it('partial fallback list keeps existing vendors', function () {
 		ob_start();
-		import_oui_database('ui', wm_test_mactrack_oui_download_test_unreachablePath(), wm_test_mactrack_oui_download_test_ouiFixture());
+		import_oui_database('ui', wm_test_mactrack_oui_download_test_unreachablePath(), wm_test_mactrack_oui_download_test_ouiFixture($this->tempFiles));
 		$output = ob_get_clean();
 
 		expect($output)->toContain('OUI Database Download from IEEE Complete');

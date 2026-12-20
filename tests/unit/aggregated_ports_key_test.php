@@ -333,7 +333,7 @@ it('background upgrade treats an expired registration as stale', function () {
 
 it('background upgrade detects adead worker before its timeout', function () {
 		if (!function_exists('posix_kill')) {
-			test()->markTestSkipped('Process liveness requires POSIX support.');
+			\PHPUnit\Framework\Assert::markTestSkipped('Process liveness requires POSIX support.');
 		}
 
 		$child = proc_open([PHP_BINARY, '-r', 'usleep(100000);'], [], $pipes);

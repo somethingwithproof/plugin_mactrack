@@ -21,7 +21,7 @@
  */
 function mactrack_recovery_scenario(string $scenario): array {
 	if (!getenv('MACTRACK_TEST_DSN')) {
-		test()->markTestSkipped('Set MACTRACK_TEST_DSN to run database recovery tests.');
+		\PHPUnit\Framework\Assert::markTestSkipped('Set MACTRACK_TEST_DSN to run database recovery tests.');
 	}
 
 	$command = [PHP_BINARY, dirname(__DIR__) . '/support/recovery_database.php', $scenario];

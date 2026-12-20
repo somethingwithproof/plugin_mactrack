@@ -75,7 +75,7 @@ beforeEach(function () {
 		$dsn = getenv('MACTRACK_TEST_DSN');
 
 		if (!$dsn) {
-			test()->markTestSkipped('Set MACTRACK_TEST_DSN to run database integration tests.');
+			\PHPUnit\Framework\Assert::markTestSkipped('Set MACTRACK_TEST_DSN to run database integration tests.');
 		}
 
 		$this->db = new PDO($dsn, getenv('MACTRACK_TEST_DB_USER'), getenv('MACTRACK_TEST_DB_PASSWORD'), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
