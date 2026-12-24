@@ -44,7 +44,7 @@ abstract class TestCase extends PHPUnit\Framework\TestCase {
 	 *
 	 * @return void
 	 */
-	protected static function loadPluginSource($file) {
+	public static function loadPluginSource($file) {
 		mactrack_test_load(dirname(__DIR__) . '/' . $file);
 	}
 }

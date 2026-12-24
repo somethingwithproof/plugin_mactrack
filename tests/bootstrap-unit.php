@@ -1257,3 +1257,14 @@ function mactrack_test_snmp_walk(string $base, array $rows): void {
 		$GLOBALS['__test_snmp_walk'][$base][] = ['oid' => ltrim($base, '.') . '.' . $index, 'value' => $value];
 	}
 }
+
+if (!function_exists('mactrack_test_reset')) {
+	function mactrack_test_reset(): void {
+		$GLOBALS['__test_db_calls']        = [];
+		$GLOBALS['__test_config_options']  = [];
+		$GLOBALS['__test_next_returns']    = [];
+		$GLOBALS['__test_matched_returns'] = [];
+		$GLOBALS['__test_graph_calls']     = [];
+		$GLOBALS['__test_graph_total']     = 0;
+	}
+}
